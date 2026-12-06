@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: resumepulse-ai
+    runtime: node
+    plan: free
+    buildCommand: npm run setup
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_CLIENT
+        value: sqlite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
