@@ -1,167 +1,570 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>AI-Based Resume Tracker</title>
-
+    <title>ResumePulse AI — Smart Resume Analyzer &amp; Application Tracker</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+    <!-- Top Navigation -->
+    <nav class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">RP</div>
+                <div>
+                    <span class="brand-name">ResumePulse <span class="brand-ai">AI</span></span>
+                    <span class="brand-sub">ATS Intelligence &amp; Career Pipeline</span>
+                </div>
+            </div>
 
-    <!-- Header -->
-    <header class="header">
-        <div class="header-content">
-            <h1>AI-Based Resume Tracker</h1>
-            <p>Analyze your resume and discover how well it matches a job description.</p>
+            <div class="nav-tabs" role="tablist" aria-label="Workspace views">
+                <button class="nav-tab active" data-tab="analyzer" role="tab" aria-selected="true">
+                    Analyzer Lab
+                </button>
+                <button class="nav-tab" data-tab="tracker" role="tab" aria-selected="false">
+                    Application Tracker <span class="tab-badge" id="navAppCount">0</span>
+                </button>
+                <button class="nav-tab" data-tab="vault" role="tab" aria-selected="false">
+                    Resume Vault &amp; A/B
+                </button>
+                <button class="nav-tab" data-tab="insights" role="tab" aria-selected="false">
+                    Skill Gap Radar
+                </button>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="status-pill" id="dbStatusPill" title="Database connection status">
+                    <span class="status-dot"></span> Connecting...
+                </span>
+                <button class="icon-btn" id="openAiSettingsBtn" title="Optional AI API Settings">
+                    AI Settings
+                </button>
+                <button class="icon-btn" id="themeToggleBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+                    Theme
+                </button>
+            </div>
         </div>
-    </header>
+    </nav>
 
-
-    <!-- Main Content -->
-    <main class="container">
-
-        <!-- Input Section -->
-        <section class="input-section">
-
-            <!-- Resume -->
-            <div class="card">
-                <h2>📄 Your Resume</h2>
-
-                <p class="description">
-                    Paste your resume content below.
-                </p>
-
-                <textarea
-                    id="resume"
-                    placeholder="Example:
-
-Amulya Vishnubhotla
-Information Science Engineering Student
-
-Skills:
-Java
-Python
-SQL
-HTML
-CSS
-JavaScript
-React
-Git
-GitHub"
-                ></textarea>
+    <main class="workspace">
+        <!-- ==================== TAB 1: ANALYZER LAB ==================== -->
+        <section id="tab-analyzer" class="tab-panel active">
+            <div class="panel-header">
+                <div>
+                    <h1>ATS Match &amp; Resume Intelligence</h1>
+                    <p>Upload a PDF/DOCX or paste your resume to score skill alignment, TF-IDF relevance, ATS readiness, and bullet impact.</p>
+                </div>
+                <div class="header-controls">
+                    <select id="samplePresetSelect" class="select-input" aria-label="Load sample preset">
+                        <option value="">Load Sample Preset...</option>
+                        <option value="fullstack">Full-Stack SWE Intern</option>
+                        <option value="ml">AI / ML Engineer Intern</option>
+                        <option value="cloud">Cloud &amp; Backend Developer</option>
+                    </select>
+                </div>
             </div>
 
-
-            <!-- Job Description -->
-            <div class="card">
-                <h2>💼 Job Description</h2>
-
-                <p class="description">
-                    Paste the job description you want to apply for.
-                </p>
-
-                <textarea
-                    id="jobDescription"
-                    placeholder="Example:
-
-We are looking for a Software Developer Intern.
-
-Required Skills:
-Java
-Python
-JavaScript
-React
-Node.js
-SQL
-Git
-Data Structures
-Algorithms"
-                ></textarea>
+            <!-- Target Role Bar -->
+            <div class="meta-bar card">
+                <div class="meta-field">
+                    <label for="jobTitleInput">Target Role</label>
+                    <input type="text" id="jobTitleInput" placeholder="e.g. Software Developer Intern (auto-detected if blank)">
+                </div>
+                <div class="meta-field">
+                    <label for="companyInput">Company</label>
+                    <input type="text" id="companyInput" placeholder="e.g. Acme Cloud (optional)">
+                </div>
+                <div class="meta-field">
+                    <label for="vaultSelect">Load from Resume Vault</label>
+                    <select id="vaultSelect">
+                        <option value="">-- Paste or upload new --</option>
+                    </select>
+                </div>
+                <div class="meta-toggle">
+                    <label class="toggle-label" title="Uses Gemini or OpenAI if configured in AI Settings or .env">
+                        <input type="checkbox" id="useAiToggle">
+                        <span>Deep AI Rewrite</span>
+                    </label>
+                </div>
             </div>
 
+            <!-- Dual Input Grid -->
+            <div class="input-grid">
+                <div class="card editor-card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Your Resume</h2>
+                            <span class="muted-text" id="resumeWordCount">0 words</span>
+                        </div>
+                        <div class="card-actions">
+                            <label class="btn btn-secondary btn-sm file-upload-btn" for="resumeFileInput">
+                                Upload PDF / DOCX / TXT
+                            </label>
+                            <input type="file" id="resumeFileInput" accept=".pdf,.docx,.txt,.md" hidden>
+                            <button class="btn btn-ghost btn-sm" id="saveToVaultBtn" type="button">
+                                Save to Vault
+                            </button>
+                        </div>
+                    </div>
+                    <div class="drop-zone" id="resumeDropZone">
+                        <textarea id="resumeInput" placeholder="Paste your resume text here, or drag &amp; drop / upload a PDF, DOCX, or TXT file..."></textarea>
+                    </div>
+                </div>
+
+                <div class="card editor-card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Job Description</h2>
+                            <span class="muted-text" id="jdWordCount">0 words</span>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-ghost btn-sm" id="clearInputsBtn" type="button">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="jdInput" placeholder="Paste the target job description here (required skills, preferred qualifications, responsibilities)..."></textarea>
+                </div>
+            </div>
+
+            <div class="analyze-cta-row">
+                <button id="analyzeBtn" class="btn btn-primary btn-lg" type="button">
+                    Analyze Resume &amp; Score Match
+                </button>
+            </div>
+
+            <!-- Results Studio -->
+            <div id="resultsStudio" class="results-studio hidden">
+                <!-- Top Overview Banner -->
+                <div class="card overview-card">
+                    <div class="gauge-wrap">
+                        <svg class="score-ring" viewBox="0 0 140 140" aria-hidden="true">
+                            <circle class="ring-bg" cx="70" cy="70" r="58"></circle>
+                            <circle class="ring-progress" id="scoreRingProgress" cx="70" cy="70" r="58"></circle>
+                        </svg>
+                        <div class="gauge-center">
+                            <span class="gauge-value" id="overallScoreValue">0%</span>
+                            <span class="gauge-label" id="matchGradeBadge">--</span>
+                        </div>
+                    </div>
+
+                    <div class="overview-details">
+                        <div class="overview-top">
+                            <div>
+                                <span class="provider-pill" id="aiProviderBadge">Local NLP Engine</span>
+                                <h2 id="resultRoleHeading">Analysis Summary</h2>
+                            </div>
+                            <div class="overview-actions">
+                                <button class="btn btn-secondary btn-sm" id="exportReportBtn" type="button">
+                                    Export Report (.md)
+                                </button>
+                                <button class="btn btn-primary btn-sm" id="promoteToTrackerBtn" type="button">
+                                    + Track Application
+                                </button>
+                            </div>
+                        </div>
+                        <p class="overview-summary" id="overallSummaryText"></p>
+
+                        <!-- 4-Pillar Score Bars -->
+                        <div class="pillar-grid">
+                            <div class="pillar-item">
+                                <div class="pillar-head">
+                                    <span>Skill Alignment (48%)</span>
+                                    <strong id="pillarSkillVal">0%</strong>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" id="pillarSkillBar"></div></div>
+                            </div>
+                            <div class="pillar-item">
+                                <div class="pillar-head">
+                                    <span>Context Similarity (22%)</span>
+                                    <strong id="pillarSimVal">0%</strong>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" id="pillarSimBar"></div></div>
+                            </div>
+                            <div class="pillar-item">
+                                <div class="pillar-head">
+                                    <span>ATS Readiness (15%)</span>
+                                    <strong id="pillarAtsVal">0%</strong>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" id="pillarAtsBar"></div></div>
+                            </div>
+                            <div class="pillar-item">
+                                <div class="pillar-head">
+                                    <span>Impact &amp; Metrics (15%)</span>
+                                    <strong id="pillarImpactVal">0%</strong>
+                                </div>
+                                <div class="bar-track"><div class="bar-fill" id="pillarImpactBar"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skill Matrix + ATS Audit -->
+                <div class="studio-grid">
+                    <div class="card">
+                        <h3>Skill Breakdown</h3>
+                        <div class="skill-group">
+                            <h4>Matched Skills (<span id="matchedCount">0</span>)</h4>
+                            <div class="pill-list" id="matchedSkillsList"></div>
+                        </div>
+                        <div class="skill-group">
+                            <h4>Missing Required Skills (<span id="missingReqCount">0</span>)</h4>
+                            <div class="pill-list" id="missingReqList"></div>
+                        </div>
+                        <div class="skill-group" id="missingPrefGroup">
+                            <h4>Missing Preferred / Bonus (<span id="missingPrefCount">0</span>)</h4>
+                            <div class="pill-list" id="missingPrefList"></div>
+                        </div>
+                        <div class="skill-group">
+                            <h4>Additional Resume Strengths</h4>
+                            <div class="pill-list" id="bonusSkillsList"></div>
+                        </div>
+                        <div class="skill-group">
+                            <h4>Missing Domain Keywords in JD</h4>
+                            <div class="pill-list" id="domainKeywordsList"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>ATS Structure &amp; Bullet Impact Audit</h3>
+                        <div class="audit-checklist" id="atsChecklist"></div>
+                        <div class="impact-stats" id="impactStats"></div>
+                        <div class="category-bars" id="categoryBreakdown"></div>
+                    </div>
+                </div>
+
+                <!-- Action Plan -->
+                <div class="card">
+                    <h3>Prioritized Tailoring Action Plan</h3>
+                    <div class="action-plan-list" id="actionPlanList"></div>
+                </div>
+
+                <!-- Optional Deep AI Insights -->
+                <div class="card hidden" id="aiInsightsCard">
+                    <h3>Deep AI Recruiter Review &amp; Bullet Rewrites</h3>
+                    <div id="aiInsightsBody"></div>
+                </div>
+            </div>
         </section>
 
-
-        <!-- Analyze Button -->
-        <button id="analyzeBtn">
-            Analyze Resume
-        </button>
-
-
-        <!-- Results -->
-        <section id="results" class="results-section">
-
-            <h2>📊 Analysis Results</h2>
-
-
-            <!-- Score -->
-            <div class="score-card">
-
-                <p>Resume Match Score</p>
-
-                <div id="score">
-                    0%
+        <!-- ==================== TAB 2: APPLICATION TRACKER ==================== -->
+        <section id="tab-tracker" class="tab-panel">
+            <div class="panel-header">
+                <div>
+                    <h1>Job Application Pipeline</h1>
+                    <p>Track applications linked to your resume versions, match scores, follow-up dates, and interview prep.</p>
                 </div>
-
-                <p id="scoreMessage">
-                    Analyze your resume to see your score.
-                </p>
-
+                <div class="header-controls">
+                    <button class="btn btn-secondary btn-sm" id="seedDemoBtn" type="button">
+                        Load Demo Workspace
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="exportCsvBtn" type="button">
+                        Export CSV
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="newApplicationBtn" type="button">
+                        + Add Application
+                    </button>
+                </div>
             </div>
 
-
-            <!-- Skills -->
-            <div class="result-grid">
-
-                <!-- Matching Skills -->
-                <div class="result-card">
-
-                    <h3>✅ Matching Skills</h3>
-
-                    <ul id="matchingSkills"></ul>
-
+            <!-- Tracker Filter Bar -->
+            <div class="card tracker-toolbar">
+                <input type="search" id="trackerSearchInput" placeholder="Search company, role, or location...">
+                <select id="trackerStatusFilter">
+                    <option value="All">All Statuses</option>
+                    <option value="Saved">Saved</option>
+                    <option value="Tailoring">Tailoring</option>
+                    <option value="Applied">Applied</option>
+                    <option value="Interviewing">Interviewing</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                <div class="view-switch">
+                    <button class="btn btn-sm active" id="viewKanbanBtn" type="button">Kanban</button>
+                    <button class="btn btn-sm" id="viewTableBtn" type="button">Table</button>
                 </div>
-
-
-                <!-- Missing Skills -->
-                <div class="result-card">
-
-                    <h3>❌ Missing Skills</h3>
-
-                    <ul id="missingSkills"></ul>
-
-                </div>
-
             </div>
 
+            <!-- Kanban Board -->
+            <div id="kanbanBoard" class="kanban-board"></div>
 
-            <!-- Suggestions -->
-            <div class="suggestions">
-
-                <h3>💡 Suggestions</h3>
-
-                <p id="suggestionsText">
-                    Your suggestions will appear here.
-                </p>
-
+            <!-- Table View -->
+            <div id="tableView" class="card table-wrap hidden">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Company &amp; Role</th>
+                            <th>Status</th>
+                            <th>Match Score</th>
+                            <th>Resume Used</th>
+                            <th>Follow-Up</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsTableBody"></tbody>
+                </table>
             </div>
-
         </section>
 
+        <!-- ==================== TAB 3: RESUME VAULT & A/B COMPARE ==================== -->
+        <section id="tab-vault" class="tab-panel">
+            <div class="panel-header">
+                <div>
+                    <h1>Resume Vault &amp; A/B Comparison</h1>
+                    <p>Store tailored resume versions and test two versions side-by-side against any job description.</p>
+                </div>
+                <div class="header-controls">
+                    <button class="btn btn-primary btn-sm" id="newResumeBtn" type="button">
+                        + New Resume Version
+                    </button>
+                </div>
+            </div>
+
+            <div class="vault-layout">
+                <!-- Saved Resumes -->
+                <div class="card">
+                    <h3>Saved Resume Versions</h3>
+                    <div id="vaultList" class="vault-list"></div>
+                </div>
+
+                <!-- A/B Comparator -->
+                <div class="card">
+                    <h3>A/B Resume Comparator</h3>
+                    <p class="muted-text">Pick two saved resume versions and benchmark them against the same job description.</p>
+
+                    <div class="ab-selectors">
+                        <div>
+                            <label for="abSelectA">Version A</label>
+                            <select id="abSelectA"></select>
+                        </div>
+                        <div>
+                            <label for="abSelectB">Version B</label>
+                            <select id="abSelectB"></select>
+                        </div>
+                    </div>
+
+                    <label class="field-label" for="abJdInput">Target Job Description</label>
+                    <textarea id="abJdInput" class="compact-textarea" placeholder="Paste job description to compare Version A vs Version B..."></textarea>
+
+                    <button id="runCompareBtn" class="btn btn-primary" type="button">
+                        Compare Versions Side-by-Side
+                    </button>
+
+                    <div id="abResultBox" class="ab-result hidden"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: SKILL GAP RADAR & ANALYTICS ==================== -->
+        <section id="tab-insights" class="tab-panel">
+            <div class="panel-header">
+                <div>
+                    <h1>Skill Gap Radar &amp; Analytics</h1>
+                    <p>Spot recurring missing skills across your target jobs and monitor score trends over time.</p>
+                </div>
+            </div>
+
+            <div class="kpi-grid" id="analyticsKpis"></div>
+
+            <div class="studio-grid">
+                <div class="card">
+                    <h3>Recurring Missing Skills (Skill Gap Radar)</h3>
+                    <p class="muted-text">Skills appearing most frequently in target JDs that are missing from your analyzed resumes.</p>
+                    <div id="missingRadarBars" class="radar-list"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Your Most Matched Strengths</h3>
+                    <p class="muted-text">Skills consistently validated across your job descriptions and resumes.</p>
+                    <div id="matchedRadarBars" class="radar-list"></div>
+                </div>
+            </div>
+
+            <div class="studio-grid">
+                <div class="card">
+                    <h3>Recent Match Score Trend</h3>
+                    <div id="scoreTrendChart" class="trend-chart"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Pipeline Breakdown &amp; Average Score</h3>
+                    <div id="pipelineStatsList" class="pipeline-stats"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Saved Analysis History</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Target Role &amp; Company</th>
+                                <th>Overall Score</th>
+                                <th>Matched</th>
+                                <th>Missing</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </main>
 
+    <!-- ==================== MODALS ==================== -->
 
-    <footer>
-        <p>AI-Based Resume Tracker • Built with HTML, CSS, JavaScript, Node.js, Express & MySQL</p>
-    </footer>
+    <!-- Application Modal -->
+    <div id="applicationModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+        <div class="modal-backdrop" data-close-modal="applicationModal"></div>
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="appModalTitle">Add Application</h3>
+                <button class="modal-close" data-close-modal="applicationModal" aria-label="Close">&times;</button>
+            </div>
+            <form id="applicationForm" class="modal-form">
+                <input type="hidden" id="appIdField">
+                <input type="hidden" id="appAnalysisIdField">
+                <div class="form-grid-2">
+                    <div>
+                        <label for="appCompanyField">Company *</label>
+                        <input type="text" id="appCompanyField" required>
+                    </div>
+                    <div>
+                        <label for="appRoleField">Role Title *</label>
+                        <input type="text" id="appRoleField" required>
+                    </div>
+                    <div>
+                        <label for="appStatusField">Status</label>
+                        <select id="appStatusField">
+                            <option value="Saved">Saved</option>
+                            <option value="Tailoring">Tailoring</option>
+                            <option value="Applied">Applied</option>
+                            <option value="Interviewing">Interviewing</option>
+                            <option value="Offer">Offer</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="appScoreField">Match Score (%)</label>
+                        <input type="number" id="appScoreField" min="0" max="100" value="0">
+                    </div>
+                    <div>
+                        <label for="appLocationField">Location / Mode</label>
+                        <input type="text" id="appLocationField" placeholder="Remote / Bengaluru">
+                    </div>
+                    <div>
+                        <label for="appSalaryField">Salary / Stipend</label>
+                        <input type="text" id="appSalaryField" placeholder="e.g. ₹35k/mo or $95k">
+                    </div>
+                    <div>
+                        <label for="appResumeField">Resume Version Used</label>
+                        <select id="appResumeField">
+                            <option value="">-- Unlinked --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="appUrlField">Job Posting URL</label>
+                        <input type="url" id="appUrlField" placeholder="https://...">
+                    </div>
+                    <div>
+                        <label for="appAppliedDateField">Applied Date</label>
+                        <input type="date" id="appAppliedDateField">
+                    </div>
+                    <div>
+                        <label for="appFollowUpField">Follow-Up Date</label>
+                        <input type="date" id="appFollowUpField">
+                    </div>
+                </div>
+                <div>
+                    <label for="appNotesField">Notes &amp; Tailoring Reminders</label>
+                    <textarea id="appNotesField" rows="3"></textarea>
+                </div>
+                <div>
+                    <label>Interview &amp; Tailoring Checklist</label>
+                    <div class="checklist-add-row">
+                        <input type="text" id="newChecklistItemInput" placeholder="Add prep step (e.g. Review system design notes)">
+                        <button type="button" class="btn btn-secondary btn-sm" id="addChecklistItemBtn">Add</button>
+                    </div>
+                    <ul id="appChecklistEditor" class="checklist-editor"></ul>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-ghost" data-close-modal="applicationModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
+    <!-- Resume Vault Modal -->
+    <div id="resumeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resumeModalTitle">
+        <div class="modal-backdrop" data-close-modal="resumeModal"></div>
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="resumeModalTitle">Save Resume Version</h3>
+                <button class="modal-close" data-close-modal="resumeModal" aria-label="Close">&times;</button>
+            </div>
+            <form id="resumeForm" class="modal-form">
+                <input type="hidden" id="vaultIdField">
+                <div class="form-grid-2">
+                    <div>
+                        <label for="vaultTitleField">Version Name *</label>
+                        <input type="text" id="vaultTitleField" placeholder="e.g. Full-Stack v2" required>
+                    </div>
+                    <div>
+                        <label for="vaultRoleField">Target Role</label>
+                        <input type="text" id="vaultRoleField" placeholder="e.g. Software Engineer Intern">
+                    </div>
+                </div>
+                <div>
+                    <label for="vaultContentField">Resume Text *</label>
+                    <textarea id="vaultContentField" rows="10" required></textarea>
+                </div>
+                <label class="toggle-label">
+                    <input type="checkbox" id="vaultDefaultField">
+                    <span>Set as default resume version</span>
+                </label>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-ghost" data-close-modal="resumeModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Version</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Settings Modal -->
+    <div id="aiSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
+        <div class="modal-backdrop" data-close-modal="aiSettingsModal"></div>
+        <div class="modal-card modal-sm">
+            <div class="modal-head">
+                <h3 id="aiSettingsTitle">Optional AI Enhancement Settings</h3>
+                <button class="modal-close" data-close-modal="aiSettingsModal" aria-label="Close">&times;</button>
+            </div>
+            <form id="aiSettingsForm" class="modal-form">
+                <p class="muted-text">
+                    The built-in NLP engine runs 100% locally with zero API keys. Optionally add a Gemini or OpenAI key (kept in browser storage for this session) to unlock generative bullet rewrites and mock interview questions.
+                </p>
+                <div>
+                    <label for="geminiKeyInput">Gemini API Key (optional)</label>
+                    <input type="password" id="geminiKeyInput" placeholder="AIza...">
+                </div>
+                <div>
+                    <label for="openaiKeyInput">OpenAI API Key (optional)</label>
+                    <input type="password" id="openaiKeyInput" placeholder="sk-...">
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-ghost" id="clearAiKeysBtn">Clear Keys</button>
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
     <script src="script.js"></script>
-
 </body>
-
 </html>

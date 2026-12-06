@@ -1,0 +1,10 @@
+{
+  "name": "ai-based-resume-tracker",
+  "version": "2.0.0",
+  "description": "ResumePulse AI - ATS Intelligence, Resume Vault & Application Pipeline Tracker",
+  "scripts": {
+    "setup": "npm --prefix backend install",
+    "start": "node backend/server.js",
+    "test": "node --test backend/tests/smoke.test.js"
+  }
+}
